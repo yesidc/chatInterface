@@ -1,0 +1,8 @@
+{$SITE_ADDRESS} {
+	handle /{$BASE_PATH}* {
+		reverse_proxy streamlit:8501
+	}
+	handle {
+		redir * /{$BASE_PATH}/ permanent
+	}
+}
