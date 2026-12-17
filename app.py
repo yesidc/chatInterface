@@ -8,6 +8,8 @@ base_url = os.getenv("LIBRECHAT_URL", "").strip()
 api_key = os.getenv("LIBRECHAT_API_KEY", "").strip()
 agent_id = os.getenv("LIBRECHAT_AGENT_ID", "").strip()
 app_name = os.getenv("APP_NAME", "").strip() or "Reisekosten-Assistent"
+# Max. number of most recent messages sent to the API (display is unaffected)
+max_history = int(os.getenv("MAX_HISTORY_MESSAGES", "10"))
 
 st.set_page_config(
     page_title=app_name, page_icon="💬", initial_sidebar_state="collapsed"
@@ -26,6 +28,14 @@ def clear_chat():
 
 
 st.button("Chat leeren", on_click=clear_chat)
+
+
+def recent_messages(messages):
+    """Return only the last `max_history` messages, starting with a user message."""
+    window = messages[-max_history:] if max_history > 0 else messages
+    while window and window[0]["role"] != "user":
+        window = window[1:]
+    return window
 
 
 def stream_agent(messages):
@@ -78,7 +88,7 @@ if prompt := st.chat_input("Ihre Frage ..."):
         answer_box = st.empty()
         reasoning, reply = "", ""
         try:
-            for kind, text in stream_agent(st.session_state.messages):
+            for kind, text in stream_agent(recent_messages(st.session_state.messages)):
                 if kind == "reasoning":
                     reasoning += text
                     reasoning_box.markdown(reasoning)
